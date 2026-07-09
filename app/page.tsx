@@ -296,9 +296,80 @@ export default function Home() {
     const captureArea = document.getElementById("capture-area");
     if (!captureArea) return;
 
-    // Temporarily hide dotted lines if desired or keep them to represent the dashboard.
-    // The user wants it exactly like the screenshot, and the screenshot HAS dashed lines
-    // indicating editable fields. So keeping the dashed borders is actually correct!
+    // === PRE-CAPTURE DOM FIXES ===
+    // html2canvas has rendering bugs with padding, borders, absolute positioning.
+    // We fix the DOM directly before capture, then restore after.
+    const restoreFns: (() => void)[] = [];
+
+    // 1. Fix KPI dashed borders: increase spacer height to guarantee gap
+    const spacerDivs = captureArea.querySelectorAll<HTMLElement>(".kpi-value-wrapper > div:nth-child(2)");
+    spacerDivs.forEach((spacer) => {
+      const origHeight = spacer.style.height;
+      spacer.style.height = "10px"; // Larger gap for html2canvas
+      restoreFns.push(() => { spacer.style.height = origHeight; });
+    });
+
+    // 2. Fix any residual border-bottom on kpi-value-wrapper or kpi-value-text
+    const kpiWrappers = captureArea.querySelectorAll<HTMLElement>(".kpi-value-wrapper, .kpi-value-text");
+    kpiWrappers.forEach((el) => {
+      const origBorder = el.style.borderBottom;
+      el.style.borderBottom = "none";
+      restoreFns.push(() => { el.style.borderBottom = origBorder; });
+    });
+
+    // 3. Fix Format select box for html2canvas:
+    //    html2canvas draws borders ON TOP of backgrounds, so the label's white
+    //    background can't "break" the border. Instead, we physically split the
+    //    top border into two segments with a gap where the label sits.
+    const selectWrappers = captureArea.querySelectorAll<HTMLElement>(".material-select-wrapper");
+    selectWrappers.forEach((wrapper) => {
+      const label = wrapper.querySelector<HTMLElement>(".material-select-label");
+      const display = wrapper.querySelector<HTMLElement>(".material-select-display");
+      if (!label || !display) return;
+
+      // Measure label position and width
+      const labelLeft = 10; // matches left: 10px
+      const labelWidth = label.offsetWidth + 4; // small gap on each side
+
+      // Save originals
+      const origBorderTop = display.style.borderTop;
+      const origBorder = display.style.border;
+
+      // Remove full border, set individual sides
+      display.style.border = "none";
+      display.style.borderLeft = "1px solid #dadce0";
+      display.style.borderRight = "1px solid #dadce0";
+      display.style.borderBottom = "1px solid #dadce0";
+
+      // Create left top border segment (from left edge to label start)
+      const leftSeg = document.createElement("div");
+      leftSeg.style.cssText = `position:absolute;top:0;left:0;width:${labelLeft - 2}px;height:1px;background:#dadce0;z-index:5;`;
+
+      // Create right top border segment (from label end to right edge)
+      const rightStart = labelLeft + labelWidth;
+      const rightSeg = document.createElement("div");
+      rightSeg.style.cssText = `position:absolute;top:0;left:${rightStart}px;right:0;height:1px;background:#dadce0;z-index:5;`;
+
+      wrapper.appendChild(leftSeg);
+      wrapper.appendChild(rightSeg);
+
+      // Also shift label up for html2canvas
+      const origLabelTop = label.style.top;
+      label.style.top = "-12px";
+
+      restoreFns.push(() => {
+        display.style.border = origBorder || "";
+        display.style.borderLeft = "";
+        display.style.borderRight = "";
+        display.style.borderBottom = "";
+        display.style.borderTop = origBorderTop || "";
+        label.style.top = origLabelTop;
+        leftSeg.remove();
+        rightSeg.remove();
+      });
+    });
+
+
 
     try {
       const canvas = await html2canvas(captureArea, {
@@ -317,6 +388,9 @@ export default function Home() {
     } catch (err) {
       alert("Failed to capture screenshot. If images are blank, try uploading local images to avoid CORS restrictions.");
       console.error(err);
+    } finally {
+      // === RESTORE DOM ===
+      restoreFns.forEach((fn) => fn());
     }
   }
 
@@ -371,6 +445,11 @@ export default function Home() {
 
   return (
     <main style={{ minHeight: "100vh", padding: "10px 0" }}>
+      <style>{`
+        .kpi-value, .kpi-value-text, .kpi-value-wrapper {
+          border-bottom: none !important;
+        }
+      `}</style>
       {/* Control Panel (NOT Captured) */}
       <div className="control-panel">
         <h1 className="control-title">
@@ -430,7 +509,7 @@ export default function Home() {
                   </div>
 
                   <div className="summary-video-details">
-                    <div className="summary-video-title-row">
+                    <div className="summary-video-title-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", maxWidth: "340px" }}>
                       {editTitle ? (
                         <input
                           ref={titleInputRef}
@@ -440,6 +519,7 @@ export default function Home() {
                           onBlur={() => setEditTitle(false)}
                           onKeyDown={(e) => { if (e.key === "Enter") setEditTitle(false); }}
                           className="inline-edit-input title-edit"
+                          style={{ maxWidth: "250px" }}
                         />
                       ) : (
                         <>
@@ -455,8 +535,9 @@ export default function Home() {
                             className="pencil-icon-btn"
                             onClick={() => setEditTitle(true)}
                             title="Edit title"
+                            style={{ padding: "0", display: "flex", alignItems: "center", justifyContent: "center" }}
                           >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
                             </svg>
                           </button>
@@ -479,7 +560,7 @@ export default function Home() {
                       ) : (
                         <span
                           onClick={() => setEditImpressions(true)}
-                          style={{ cursor: "pointer", borderBottom: "1px dashed var(--text-secondary)" }}
+                          style={{ cursor: "pointer" }}
                           title="Click to edit impressions"
                         >
                           {video.impressions}
@@ -508,13 +589,33 @@ export default function Home() {
                         className="inline-edit-input kpi-edit"
                       />
                     ) : (
-                      <span
-                        className="kpi-value"
+                      <div
+                        className="kpi-value-wrapper"
+                        style={{
+                          display: "inline-flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          cursor: "pointer"
+                        }}
                         onClick={() => setEditAdViews(true)}
                         title="Click to edit Ad views"
                       >
-                        {video.adViews}
-                      </span>
+                        <span
+                          className="kpi-value-text"
+                          style={{
+                            display: "block",
+                            fontSize: "32px",
+                            fontWeight: 500,
+                            color: "#202124",
+                            margin: 0,
+                            lineHeight: "1.1"
+                          }}
+                        >
+                          {video.adViews}
+                        </span>
+                        <div style={{ height: "6px" }}></div>
+                        <div className="dashed-border-element" style={{ width: "100%", borderBottom: "2.9px dashed #000", transition: "border-color 0.15s" }}></div>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -537,13 +638,33 @@ export default function Home() {
                         className="inline-edit-input kpi-edit"
                       />
                     ) : (
-                      <span
-                        className="kpi-value"
+                      <div
+                        className="kpi-value-wrapper"
+                        style={{
+                          display: "inline-flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          cursor: "pointer"
+                        }}
                         onClick={() => setEditOrganicViews(true)}
                         title="Click to edit organic views"
                       >
-                        {video.organicViews}
-                      </span>
+                        <span
+                          className="kpi-value-text"
+                          style={{
+                            display: "block",
+                            fontSize: "32px",
+                            fontWeight: 500,
+                            color: "#202124",
+                            margin: 0,
+                            lineHeight: "1.1"
+                          }}
+                        >
+                          {video.organicViews}
+                        </span>
+                        <div style={{ height: "6px" }}></div>
+                        <div className="dashed-border-element" style={{ width: "100%", borderBottom: "2.9px dashed #000", transition: "border-color 0.15s" }}></div>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -567,12 +688,12 @@ export default function Home() {
                   />
 
                   {/* Play Button Overlay */}
-                  <button className="youtube-play-btn">
-                    <div className="youtube-play-arrow"></div>
+                  <button className="youtube-play-btn" style={{ background: "none", border: "none", padding: "0", cursor: "pointer", transition: "transform 0.1s ease-in-out" }}>
+                    <svg width="68" height="48" viewBox="0 0 64 60" fill="none" style={{ filter: "drop-shadow(0px 1px 3px rgba(0,0,0,0.3))" }}>
+                      <path d="M63 14.87a7.9 7.9 0 0 0-5.56-5.59C52.5 8 32 8 32 8s-20.5 0-25.44 1.28A7.9 7.9 0 0 0 1 14.87C0 19.8 0 30 0 30s0 10.2 1 15.13a7.9 7.9 0 0 0 5.56 5.59C11.5 52 32 52 32 52s20.5 0 25.44-1.28A7.9 7.9 0 0 0 63 45.13C64 40.2 64 30 64 30s0-10.2-1-15.13z" fill="#FF0000"/>
+                      <polygon points="26 19 43 30 26 41" fill="#FFFFFF"/>
+                    </svg>
                   </button>
-
-                  {/* Green 4k Badge Overlay */}
-                  <span className="badge-4k-player">4k</span>
 
                   {/* YouTube Header Overlay */}
                   <div className="player-header" style={{ height: "68px", padding: "0 16px", gap: "12px", background: "linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%)" }}>
@@ -597,18 +718,6 @@ export default function Home() {
                         <circle cx="12" cy="12" r="2" />
                         <circle cx="12" cy="19" r="2" />
                       </svg>
-                      
-                      {/* Watermark logo */}
-                      <div style={{ width: "24px", height: "24px", borderRadius: "50%", overflow: "hidden", border: "1px solid rgba(255,255,255,0.4)", boxShadow: "0 1px 2px rgba(0,0,0,0.4)", flexShrink: 0 }}>
-                        <img
-                          src={proxiedAvatar}
-                          alt="watermark"
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/globe.svg";
-                          }}
-                        />
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -620,24 +729,77 @@ export default function Home() {
                   <h3 className="retention-title">Audience retention</h3>
 
                   {/* Format Dropdown Box (Google Material Design Style) */}
-                  <div className="material-select-wrapper">
-                    <span className="material-select-label">Format</span>
+                  <div className="material-select-wrapper" style={{ position: "relative", marginBottom: "24px", width: "100%", maxWidth: "240px", height: "40px" }}>
+                    <span
+                      className="material-select-label"
+                      style={{
+                        position: "absolute",
+                        left: "10px",
+                        top: "-6px",
+                        background: "white",
+                        padding: "0 8px",
+                        fontSize: "11px",
+                        height: "12px",
+                        lineHeight: "12px",
+                        fontFamily: "Arial, sans-serif",
+                        color: "#5f6368",
+                        pointerEvents: "none",
+                        zIndex: 2
+                      }}
+                    >
+                      Format
+                    </span>
                     <select
                       value={video.format}
                       onChange={(e) => updateVideoField("format", e.target.value)}
                       className="material-select"
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: "100%",
+                        opacity: 0,
+                        cursor: "pointer",
+                        zIndex: 3,
+                        outline: "none"
+                      }}
+                      data-html2canvas-ignore="true"
                     >
                       <option value="Feed">Feed</option>
                       <option value="In-stream">In-stream</option>
                       <option value="Shorts">Shorts</option>
                       <option value="Search">Search</option>
                     </select>
+                    <div
+                      className="material-select-display"
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: "100%",
+                        boxSizing: "border-box",
+                        padding: "0 36px 0 12px",
+                        border: "1px solid #dadce0",
+                        borderRadius: "4px",
+                        fontSize: "14px",
+                        color: "#202124",
+                        background: "white",
+                        display: "flex",
+                        alignItems: "center",
+                        pointerEvents: "none",
+                        zIndex: 1
+                      }}
+                    >
+                      {video.format}
+                    </div>
                     <div className="material-select-arrow"></div>
                   </div>
 
                   {/* SVG Retention Graph */}
                   <div className="chart-container">
-                    <svg className="chart-svg" viewBox="0 0 400 170" preserveAspectRatio="none">
+                    <svg className="chart-svg" viewBox="-25 0 425 170" preserveAspectRatio="none">
                       <defs>
                         <linearGradient id="chart-area-grad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#1a73e8" stopOpacity="0.16" />
@@ -658,24 +820,12 @@ export default function Home() {
                         );
                       })}
 
-                      {/* Shaded Area Under the Curve */}
-                      <path d={getSvgAreaPath()} fill="url(#chart-area-grad)" />
+                      {/* Shaded Area Under the Curve - removed per user request */}
 
                       {/* Curved Chart Stroke Line */}
                       <path d={getSvgPath()} className="chart-curve" />
 
-                      {/* Coordinate Marker Dots */}
-                      {coords.map((pt, idx) => (
-                        <circle
-                          key={idx}
-                          cx={pt.x}
-                          cy={pt.y}
-                          r="4"
-                          fill="#1a73e8"
-                          stroke="#ffffff"
-                          strokeWidth="1.5"
-                        />
-                      ))}
+                      {/* Coordinate Marker Dots - removed per user request */}
 
                       {/* Timeline labels at the bottom */}
                       <text x="20" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>0:00</text>

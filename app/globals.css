@@ -183,7 +183,7 @@ body {
 
 .summary-video-details {
   margin-left: 16px;
-  overflow: hidden;
+  overflow: visible; /* Fixes html2canvas text clipping */
   flex-grow: 1;
 }
 
@@ -194,14 +194,16 @@ body {
 }
 
 .summary-video-title {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 13px; /* Matches Google Ads UI standard */
+  font-weight: 400; /* Regular weight matching screenshot */
   color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 280px;
+  max-width: 250px;
+  line-height: 1.3;
+  padding-bottom: 3px; /* prevents bottom clipping in html2canvas */
 }
 
 .pencil-icon-btn {
@@ -210,15 +212,13 @@ body {
   padding: 4px;
   cursor: pointer;
   color: var(--text-secondary);
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, color 0.2s;
+  transition: color 0.2s;
 }
 
 .pencil-icon-btn:hover {
-  background: #f1f3f4;
   color: var(--google-blue);
 }
 
@@ -255,21 +255,28 @@ body {
   display: inline-block;
 }
 
-.kpi-value {
+.kpi-value-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.kpi-value-wrapper:hover .kpi-value-text {
+  color: var(--google-blue) !important;
+}
+
+.kpi-value-wrapper:hover .dashed-border-element {
+  border-color: var(--google-blue) !important;
+}
+
+.kpi-value-text {
+  display: block;
   font-size: 32px;
   font-weight: 500;
   color: var(--text-primary);
   margin: 0;
-  line-height: 1.1;
-  border-bottom: 1.5px dashed var(--text-secondary);
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-  padding-bottom: 1px;
-}
-
-.kpi-value:hover {
-  color: var(--google-blue);
-  border-color: var(--google-blue);
+  line-height: 1; /* Keep it tight and predictable */
 }
 
 /* Card 2: Details Grid */
@@ -450,34 +457,56 @@ body {
   margin-bottom: 24px;
   width: 100%;
   max-width: 240px;
+  height: 40px;
 }
 
 .material-select-label {
   position: absolute;
   left: 10px;
-  top: -8px;
+  top: -5px; /* Perfectly centered on the border line in both browser and html2canvas */
   background: white;
-  padding: 0 6px;
+  padding: 0 4px;
   font-size: 11px;
   color: var(--text-secondary);
   pointer-events: none;
+  z-index: 2;
+  line-height: 1;
 }
 
 .material-select {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  padding: 10px 12px;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+  outline: none;
+}
+
+.material-select-display {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 36px 0 12px;
   border: 1px solid var(--google-border-color);
   border-radius: 4px;
   font-size: 14px;
   color: var(--text-primary);
-  background: transparent;
-  appearance: none;
-  cursor: pointer;
-  outline: none;
+  background: white;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.material-select:focus {
+.material-select:focus + .material-select-display {
   border-color: var(--google-blue);
+  box-shadow: 0 0 0 1px var(--google-blue);
 }
 
 .material-select-arrow {
@@ -489,6 +518,7 @@ body {
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
   border-top: 5px solid var(--text-secondary);
+  z-index: 2;
 }
 
 /* Chart Styles */
@@ -518,13 +548,11 @@ body {
 }
 
 .chart-curve {
-  fill: none;
-  stroke: var(--google-blue);
-  stroke-width: 2;
+  display: none;
 }
 
 .chart-area {
-  fill: rgba(26, 115, 232, 0.06);
+  display: none;
 }
 
 /* Inline Edit Controls */
