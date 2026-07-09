@@ -273,16 +273,8 @@ export default function Home() {
     const spacerDivs = captureArea.querySelectorAll<HTMLElement>(".kpi-value-wrapper > div:nth-child(2)");
     spacerDivs.forEach((spacer) => {
       const origHeight = spacer.style.height;
-      spacer.style.height = "10px"; // Larger gap for html2canvas
+      spacer.style.height = "16px"; // Larger gap for html2canvas
       restoreFns.push(() => { spacer.style.height = origHeight; });
-    });
-
-    // 2. Fix any residual border-bottom on kpi-value-wrapper or kpi-value-text
-    const kpiWrappers = captureArea.querySelectorAll<HTMLElement>(".kpi-value-wrapper, .kpi-value-text");
-    kpiWrappers.forEach((el) => {
-      const origBorder = el.style.borderBottom;
-      el.style.borderBottom = "none";
-      restoreFns.push(() => { el.style.borderBottom = origBorder; });
     });
 
     // 3. Fix Format select box for html2canvas:
@@ -449,6 +441,8 @@ export default function Home() {
                   <div className="kpi-value-container">
                     <div className="kpi-value-wrapper">
                       <span className="kpi-value-text">{video.impressions}</span>
+                      <div style={{ height: "8px" }}></div>
+                      <div style={{ width: "100%", borderBottom: "2.5px dashed transparent" }}></div>
                     </div>
                   </div>
                 </div>
@@ -459,8 +453,8 @@ export default function Home() {
                   <div className="kpi-value-container">
                     <div className="kpi-value-wrapper">
                       <span className="kpi-value-text">{video.trueViewViews}</span>
-                      <div style={{ height: "4px" }}></div>
-                      <div className="dashed-border-element" style={{ width: "100%", borderBottom: "2px dashed #000" }}></div>
+                      <div style={{ height: "8px" }}></div>
+                      <div style={{ width: "100%", borderBottom: "2.5px dashed #000" }}></div>
                     </div>
                   </div>
                 </div>
@@ -471,8 +465,8 @@ export default function Home() {
                   <div className="kpi-value-container">
                     <div className="kpi-value-wrapper">
                       <span className="kpi-value-text">{video.earnedViews}</span>
-                      <div style={{ height: "4px" }}></div>
-                      <div className="dashed-border-element" style={{ width: "100%", borderBottom: "2px dashed #000" }}></div>
+                      <div style={{ height: "8px" }}></div>
+                      <div style={{ width: "100%", borderBottom: "2.5px dashed #000" }}></div>
                     </div>
                   </div>
                 </div>
@@ -483,6 +477,8 @@ export default function Home() {
                   <div className="kpi-value-container">
                     <div className="kpi-value-wrapper">
                       <span className="kpi-value-text">{video.cost}</span>
+                      <div style={{ height: "8px" }}></div>
+                      <div style={{ width: "100%", borderBottom: "2.5px dashed transparent" }}></div>
                     </div>
                   </div>
                 </div>
@@ -516,10 +512,6 @@ export default function Home() {
                         (e.target as HTMLImageElement).src = "/retention_video_preview.png";
                       }}
                     />
-                    {/* Caption Overlay */}
-                    <div style={{ position: "absolute", bottom: "12px", left: "12px", color: "#fff", fontSize: "11px", fontFamily: "Arial, sans-serif", opacity: 0.9 }}>
-                      [Music]
-                    </div>
                   </div>
                 </div>
 

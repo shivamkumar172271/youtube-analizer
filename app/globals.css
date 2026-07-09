@@ -259,15 +259,7 @@ body {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  cursor: pointer;
-}
-
-.kpi-value-wrapper:hover .kpi-value-text {
-  color: var(--google-blue) !important;
-}
-
-.kpi-value-wrapper:hover .dashed-border-element {
-  border-color: var(--google-blue) !important;
+  cursor: default;
 }
 
 .kpi-value-text {
