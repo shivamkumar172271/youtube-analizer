@@ -37,6 +37,7 @@ export default function Home() {
   };
 
   const [video, setVideo] = useState<VideoData | null>(null);
+  const [showGraphDetails, setShowGraphDetails] = useState(false);
 
   // Editing UI states
   const [editTitle, setEditTitle] = useState(false);
@@ -166,7 +167,7 @@ export default function Home() {
         }
 
         const isTSeries = snippet.channelTitle.toLowerCase().includes("t-series") || id === "MXvk565PPAE";
-        const channelAvatarUrl = videoData.channelAvatar || 
+        const channelAvatarUrl = videoData.channelAvatar ||
           (isTSeries ? "https://yt3.ggpht.com/ytc/AIdro_kU5yvP1Qv_Vj4H2W6XvQc2yD2U5Z0qG4P3g2W1_E2U=s240-c-k-c0x00ffffff-no-rj" : "/globe.svg");
 
         setVideo({
@@ -412,13 +413,9 @@ export default function Home() {
   const getSvgPath = () => {
     if (!video) return "";
     const coords = getSvgCoordinates();
-    let path = `M ${coords[0].x},${coords[0].y}`;
+    let path = `M ${coords[0].x} ${coords[0].y}`;
 
-    // Smooth command using cubic command: M x0,y0 C c1x,c1y c2x,c2y x1,y1
-    // For simplicity and visual quality, we can connect with smooth lines or bezier.
-    // Simple line connects:
-    // `L ${c.x},${c.y}`
-    // Let's make it a beautiful curved line:
+    // Smooth command using cubic command: M x0 y0 C c1x c1y c2x c2y x1 y1
     for (let i = 0; i < coords.length - 1; i++) {
       const curr = coords[i];
       const next = coords[i + 1];
@@ -426,7 +423,7 @@ export default function Home() {
       const cpY1 = curr.y;
       const cpX2 = curr.x + 2 * (next.x - curr.x) / 3;
       const cpY2 = next.y;
-      path += ` C ${cpX1},${cpY1} ${cpX2},${cpY2} ${next.x},${next.y}`;
+      path += ` C ${cpX1} ${cpY1} ${cpX2} ${cpY2} ${next.x} ${next.y}`;
     }
     return path;
   };
@@ -435,7 +432,7 @@ export default function Home() {
     if (!video) return "";
     const path = getSvgPath();
     // Close the loop to bottom right and bottom left for coloring the area
-    return `${path} L 380,150 L 20,150 Z`;
+    return `${path} L 380 150 L 20 150 Z`;
   };
 
   const coords = getSvgCoordinates();
@@ -537,8 +534,9 @@ export default function Home() {
                             title="Edit title"
                             style={{ padding: "0", display: "flex", alignItems: "center", justifyContent: "center" }}
                           >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                            <svg width="18" height="20" viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M15.5855 6.35212L13.5 8.43759L9.5625 4.50009L11.648 2.41462C11.7534 2.30921 11.8965 2.25 12.0456 2.25C12.1947 2.25 12.3377 2.30921 12.4432 2.41462L15.5855 5.55478C15.638 5.60704 15.6796 5.66917 15.7081 5.73759C15.7365 5.806 15.7511 5.87936 15.7511 5.95345C15.7511 6.02754 15.7365 6.1009 15.7081 6.16931C15.6796 6.23773 15.638 6.29985 15.5855 6.35212Z" fill="black" />
+                              <path d="M15.9827 5.15887L12.8412 2.01661C12.7367 1.91211 12.6127 1.82922 12.4762 1.77267C12.3397 1.71612 12.1934 1.68701 12.0456 1.68701C11.8978 1.68701 11.7515 1.71612 11.615 1.77267C11.4785 1.82922 11.3545 1.91211 11.25 2.01661L2.57977 10.6875C2.47485 10.7916 2.39167 10.9155 2.33506 11.0521C2.27844 11.1886 2.24953 11.335 2.25001 11.4828V14.625C2.25001 14.9234 2.36853 15.2096 2.57951 15.4205C2.79049 15.6315 3.07664 15.75 3.37501 15.75H6.51727C6.66506 15.7505 6.81147 15.7216 6.94799 15.665C7.08451 15.6084 7.20842 15.5252 7.31251 15.4203L15.9827 6.75005C16.0872 6.64558 16.1701 6.52155 16.2267 6.38504C16.2832 6.24853 16.3123 6.10222 16.3123 5.95446C16.3123 5.8067 16.2832 5.66039 16.2267 5.52388C16.1701 5.38737 16.0872 5.26334 15.9827 5.15887ZM6.51727 14.625H3.37501V11.4828L9.56251 5.29528L12.7048 8.43755L6.51727 14.625ZM13.5 7.64161L10.3577 4.50005L12.0452 2.81255L15.1875 5.95411L13.5 7.64161Z" fill="black" />
                             </svg>
                           </button>
                         </>
@@ -673,174 +671,193 @@ export default function Home() {
             </div>
 
             {/* CARD 2: DETAILS GRID */}
-            <div className="details-grid">
+            <div className="gads-card" style={{ padding: "24px" }}>
+              <div className="details-grid">
 
-              {/* Left panel: Simulated YouTube Video Player */}
-              <div className="gads-card" style={{ padding: "0", overflow: "hidden" }}>
-                <div className="player-simulator">
-                  <img
-                    src={proxiedThumbnail}
-                    alt="player preview"
-                    className="player-thumbnail"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/window.svg";
-                    }}
-                  />
+                {/* Left panel: Simulated YouTube Video Player */}
+                <div style={{ paddingRight: "24px" }}>
+                  <div className="player-simulator">
+                    <img
+                      src={proxiedThumbnail}
+                      alt="player preview"
+                      className="player-thumbnail"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = "/window.svg";
+                      }}
+                    />
 
-                  {/* Play Button Overlay */}
-                  <button className="youtube-play-btn" style={{ background: "none", border: "none", padding: "0", cursor: "pointer", transition: "transform 0.1s ease-in-out" }}>
-                    <svg width="68" height="48" viewBox="0 0 64 60" fill="none" style={{ filter: "drop-shadow(0px 1px 3px rgba(0,0,0,0.3))" }}>
-                      <path d="M63 14.87a7.9 7.9 0 0 0-5.56-5.59C52.5 8 32 8 32 8s-20.5 0-25.44 1.28A7.9 7.9 0 0 0 1 14.87C0 19.8 0 30 0 30s0 10.2 1 15.13a7.9 7.9 0 0 0 5.56 5.59C11.5 52 32 52 32 52s20.5 0 25.44-1.28A7.9 7.9 0 0 0 63 45.13C64 40.2 64 30 64 30s0-10.2-1-15.13z" fill="#FF0000"/>
-                      <polygon points="26 19 43 30 26 41" fill="#FFFFFF"/>
-                    </svg>
-                  </button>
+                    {/* Play Button Overlay */}
+                    <button className="youtube-play-btn" style={{ background: "none", border: "none", padding: "0", cursor: "pointer", transition: "transform 0.1s ease-in-out" }}>
+                      <svg width="68" height="48" viewBox="0 0 64 60" fill="none" style={{ filter: "drop-shadow(0px 1px 3px rgba(0,0,0,0.3))" }}>
+                        <path d="M63 14.87a7.9 7.9 0 0 0-5.56-5.59C52.5 8 32 8 32 8s-20.5 0-25.44 1.28A7.9 7.9 0 0 0 1 14.87C0 19.8 0 30 0 30s0 10.2 1 15.13a7.9 7.9 0 0 0 5.56 5.59C11.5 52 32 52 32 52s20.5 0 25.44-1.28A7.9 7.9 0 0 0 63 45.13C64 40.2 64 30 64 30s0-10.2-1-15.13z" fill="#FF0000" />
+                        <polygon points="26 19 43 30 26 41" fill="#FFFFFF" />
+                      </svg>
+                    </button>
 
-                  {/* YouTube Header Overlay */}
-                  <div className="player-header" style={{ height: "68px", padding: "0 16px", gap: "12px", background: "linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%)" }}>
-                    <div style={{ width: "48px", height: "48px", borderRadius: "50%", overflow: "hidden", border: "1px solid rgba(255,255,255,0.4)", boxShadow: "0 1px 3px rgba(0,0,0,0.4)", flexShrink: 0 }}>
-                      <img
-                        src={proxiedAvatar}
-                        alt="logo"
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/globe.svg";
+                    {/* YouTube Header Overlay */}
+                    <div className="player-header" style={{ height: "68px", padding: "0 16px", gap: "12px", background: "linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%)" }}>
+                      <div style={{ width: "48px", height: "48px", borderRadius: "50%", overflow: "hidden", border: "1px solid rgba(255,255,255,0.4)", boxShadow: "0 1px 3px rgba(0,0,0,0.4)", flexShrink: 0 }}>
+                        <img
+                          src={proxiedAvatar}
+                          alt="logo"
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "/globe.svg";
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ fontSize: "18px", fontWeight: 400, fontFamily: "Roboto, Arial, sans-serif", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flexGrow: 1, textShadow: "1px 1px 3px rgba(0,0,0,0.9)", color: "#ffffff" }}>
+                        {video.title}
+                      </div>
+
+                      <div className="player-menu-btn" style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style={{ opacity: 0.9, color: "#ffffff" }}>
+                          <circle cx="12" cy="5" r="2" />
+                          <circle cx="12" cy="12" r="2" />
+                          <circle cx="12" cy="19" r="2" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Thin vertical divider */}
+                <div style={{ width: "1px", background: "#dadce0", alignSelf: "stretch" }}></div>
+
+                {/* Right panel: Audience Retention UI */}
+                <div style={{ paddingLeft: "24px" }}>
+                  <div className="retention-widget">
+                    <h3 className="retention-title">Audience retention</h3>
+
+                    {/* Format Dropdown Box (Google Material Design Style) */}
+                    <div className="material-select-wrapper" style={{ position: "relative", marginBottom: "24px", width: "100%", maxWidth: "240px", height: "40px" }}>
+                      <span
+                        className="material-select-label"
+                        style={{
+                          position: "absolute",
+                          left: "10px",
+                          top: "-6px",
+                          background: "white",
+                          padding: "0 8px",
+                          fontSize: "11px",
+                          height: "12px",
+                          lineHeight: "12px",
+                          fontFamily: "Arial, sans-serif",
+                          color: "#5f6368",
+                          pointerEvents: "none",
+                          zIndex: 2
                         }}
-                      />
+                      >
+                        Format
+                      </span>
+                      <select
+                        value={video.format}
+                        onChange={(e) => updateVideoField("format", e.target.value)}
+                        className="material-select"
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          opacity: 0,
+                          cursor: "pointer",
+                          zIndex: 3,
+                          outline: "none"
+                        }}
+                        data-html2canvas-ignore="true"
+                      >
+                        <option value="Feed">Feed</option>
+                        <option value="In-stream">In-stream</option>
+                        <option value="Shorts">Shorts</option>
+                        <option value="Search">Search</option>
+                      </select>
+                      <div
+                        className="material-select-display"
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          boxSizing: "border-box",
+                          padding: "0 36px 0 12px",
+                          border: "1px solid #dadce0",
+                          borderRadius: "4px",
+                          fontSize: "14px",
+                          color: "#202124",
+                          background: "white",
+                          display: "flex",
+                          alignItems: "center",
+                          pointerEvents: "none",
+                          zIndex: 1
+                        }}
+                      >
+                        {video.format}
+                      </div>
+                      <div className="material-select-arrow"></div>
                     </div>
 
-                    <div style={{ fontSize: "18px", fontWeight: 400, fontFamily: "Roboto, Arial, sans-serif", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flexGrow: 1, textShadow: "1px 1px 3px rgba(0,0,0,0.9)", color: "#ffffff" }}>
-                      {video.title}
-                    </div>
+                    {/* SVG Retention Graph */}
+                    <div className="chart-container">
+                      <svg className="chart-svg" viewBox="-25 0 425 170" preserveAspectRatio="none">
+                        <defs>
+                          <linearGradient id="chart-area-grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#1a73e8" stopOpacity="0.16" />
+                            <stop offset="100%" stopColor="#1a73e8" stopOpacity="0.00" />
+                          </linearGradient>
+                        </defs>
 
-                    <div className="player-menu-btn" style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style={{ opacity: 0.9, color: "#ffffff" }}>
-                        <circle cx="12" cy="5" r="2" />
-                        <circle cx="12" cy="12" r="2" />
-                        <circle cx="12" cy="19" r="2" />
+                        {/* Horizontal Grid Lines & Y-axis labels */}
+                        {[100, 80, 60, 40, 20, 0].map((pct) => {
+                          const y = 150 - (pct / 100) * 140;
+                          return (
+                            <g key={pct}>
+                              <line x1="20" y1={y} x2="380" y2={y} className="chart-grid-line" />
+                              <text x="14" y={y + 4} className="chart-grid-text">
+                                {pct}%
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Shaded Area Under the Curve */}
+                        {showGraphDetails && (
+                          <path d={getSvgAreaPath()} fill="url(#chart-area-grad)" />
+                        )}
+
+                        {/* Curved Chart Stroke Line */}
+                        {showGraphDetails && (
+                          <path d={getSvgPath()} stroke="#1a73e8" strokeWidth="2.2" stroke-width="2.2" fill="none" />
+                        )}
+
+                        {/* Coordinate Marker Dots */}
+                        {showGraphDetails && coords.map((c, idx) => (
+                          <circle
+                            key={idx}
+                            cx={c.x}
+                            cy={c.y}
+                            r="3.5"
+                            fill="#1a73e8"
+                          />
+                        ))}
+
+                        {/* Timeline labels at the bottom */}
+                        <text x="20" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>0:00</text>
+                        <text x="200" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>
+                          {video.duration ? `~${video.duration.split(":")[0]}:${String(Math.round(Number(video.duration.split(":")[1]) / 2)).padStart(2, "0")}` : "1:30"}
+                        </text>
+                        <text x="380" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>
+                          {video.duration || "3:00"}
+                        </text>
                       </svg>
                     </div>
+
                   </div>
                 </div>
+
               </div>
-
-              {/* Right panel: Audience Retention UI */}
-              <div className="gads-card">
-                <div className="retention-widget">
-                  <h3 className="retention-title">Audience retention</h3>
-
-                  {/* Format Dropdown Box (Google Material Design Style) */}
-                  <div className="material-select-wrapper" style={{ position: "relative", marginBottom: "24px", width: "100%", maxWidth: "240px", height: "40px" }}>
-                    <span
-                      className="material-select-label"
-                      style={{
-                        position: "absolute",
-                        left: "10px",
-                        top: "-6px",
-                        background: "white",
-                        padding: "0 8px",
-                        fontSize: "11px",
-                        height: "12px",
-                        lineHeight: "12px",
-                        fontFamily: "Arial, sans-serif",
-                        color: "#5f6368",
-                        pointerEvents: "none",
-                        zIndex: 2
-                      }}
-                    >
-                      Format
-                    </span>
-                    <select
-                      value={video.format}
-                      onChange={(e) => updateVideoField("format", e.target.value)}
-                      className="material-select"
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        height: "100%",
-                        opacity: 0,
-                        cursor: "pointer",
-                        zIndex: 3,
-                        outline: "none"
-                      }}
-                      data-html2canvas-ignore="true"
-                    >
-                      <option value="Feed">Feed</option>
-                      <option value="In-stream">In-stream</option>
-                      <option value="Shorts">Shorts</option>
-                      <option value="Search">Search</option>
-                    </select>
-                    <div
-                      className="material-select-display"
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        height: "100%",
-                        boxSizing: "border-box",
-                        padding: "0 36px 0 12px",
-                        border: "1px solid #dadce0",
-                        borderRadius: "4px",
-                        fontSize: "14px",
-                        color: "#202124",
-                        background: "white",
-                        display: "flex",
-                        alignItems: "center",
-                        pointerEvents: "none",
-                        zIndex: 1
-                      }}
-                    >
-                      {video.format}
-                    </div>
-                    <div className="material-select-arrow"></div>
-                  </div>
-
-                  {/* SVG Retention Graph */}
-                  <div className="chart-container">
-                    <svg className="chart-svg" viewBox="-25 0 425 170" preserveAspectRatio="none">
-                      <defs>
-                        <linearGradient id="chart-area-grad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#1a73e8" stopOpacity="0.16" />
-                          <stop offset="100%" stopColor="#1a73e8" stopOpacity="0.00" />
-                        </linearGradient>
-                      </defs>
-
-                      {/* Horizontal Grid Lines & Y-axis labels */}
-                      {[100, 80, 60, 40, 20, 0].map((pct) => {
-                        const y = 150 - (pct / 100) * 140;
-                        return (
-                          <g key={pct}>
-                            <line x1="20" y1={y} x2="380" y2={y} className="chart-grid-line" />
-                            <text x="14" y={y + 4} className="chart-grid-text">
-                              {pct}%
-                            </text>
-                          </g>
-                        );
-                      })}
-
-                      {/* Shaded Area Under the Curve - removed per user request */}
-
-                      {/* Curved Chart Stroke Line */}
-                      <path d={getSvgPath()} className="chart-curve" />
-
-                      {/* Coordinate Marker Dots - removed per user request */}
-
-                      {/* Timeline labels at the bottom */}
-                      <text x="20" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>0:00</text>
-                      <text x="200" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>
-                        {video.duration ? `~${video.duration.split(":")[0]}:${String(Math.round(Number(video.duration.split(":")[1]) / 2)).padStart(2, "0")}` : "1:30"}
-                      </text>
-                      <text x="380" y="166" className="chart-grid-text" style={{ textAnchor: "middle" }}>
-                        {video.duration || "3:00"}
-                      </text>
-                    </svg>
-                  </div>
-
-                </div>
-              </div>
-
             </div>
 
           </div>
@@ -976,6 +993,19 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              <div className="tweak-item" style={{ gridColumn: "span 2", marginTop: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+                <input
+                  type="checkbox"
+                  id="toggle-graph-details"
+                  checked={showGraphDetails}
+                  onChange={(e) => setShowGraphDetails(e.target.checked)}
+                  style={{ width: "18px", height: "18px", cursor: "pointer" }}
+                />
+                <label htmlFor="toggle-graph-details" style={{ fontSize: "14px", fontWeight: "500", color: "var(--text-primary)", cursor: "pointer" }}>
+                  Show Audience Retention Graph Line & Shaded Area (Default: Hidden)
+                </label>
               </div>
 
             </div>
