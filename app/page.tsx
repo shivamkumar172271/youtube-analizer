@@ -26,6 +26,10 @@ export default function Home() {
   const [playingCard1, setPlayingCard1] = useState(false);
   const [playingCard2, setPlayingCard2] = useState(false);
 
+  // Auto calculate impressions based on TrueView view rate
+  const [autoCalcImpr, setAutoCalcImpr] = useState(false);
+  const [viewRatePct, setViewRatePct] = useState(10);
+
   // Default values matching user's screenshot
   const defaultVideo: VideoData = {
     id: "gku_promo",
@@ -44,6 +48,31 @@ export default function Home() {
   };
 
   const [video, setVideo] = useState<VideoData | null>(null);
+
+  // Helper functions for parsing and formatting K/M numbers
+  function parseK(val: string) {
+    if (!val) return 0;
+    let num = parseFloat(val.replace(/,/g, ''));
+    if (val.toLowerCase().includes('k')) num *= 1000;
+    if (val.toLowerCase().includes('m')) num *= 1000000;
+    return isNaN(num) ? 0 : num;
+  }
+  function formatK(num: number) {
+    if (num >= 1000000) return (num / 1000000).toFixed(2).replace(/\.00$/, '') + "M";
+    if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + "K";
+    return num.toLocaleString("en-US", {maximumFractionDigits: 0});
+  }
+
+  // Auto-update Impressions if setting is enabled
+  useEffect(() => {
+    if (autoCalcImpr && video && viewRatePct > 0) {
+      const views = parseK(video.trueViewViews);
+      const newImpr = formatK(views / (viewRatePct / 100));
+      if (video.impressions !== newImpr) {
+        setVideo(prev => prev ? { ...prev, impressions: newImpr } : null);
+      }
+    }
+  }, [autoCalcImpr, viewRatePct, video?.trueViewViews]);
 
   // Inputs for files
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
@@ -780,6 +809,35 @@ export default function Home() {
                   onChange={(e) => updateVideoField("duration", e.target.value)}
                   className="tweak-input"
                 />
+              </div>
+
+              <div className="tweak-item" style={{ gridColumn: "span 2", background: "#f8f9fa", padding: "12px", borderRadius: "8px", border: "1px solid #dadce0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
+                  <input 
+                    type="checkbox" 
+                    id="auto-calc"
+                    checked={autoCalcImpr}
+                    onChange={(e) => setAutoCalcImpr(e.target.checked)}
+                    style={{ width: "16px", height: "16px", cursor: "pointer" }}
+                  />
+                  <label htmlFor="auto-calc" className="tweak-label" style={{ margin: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}>
+                    Auto-calculate Impressions from TrueView views
+                  </label>
+                </div>
+                {autoCalcImpr && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: "28px" }}>
+                    <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>View Rate %:</span>
+                    <input
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      value={viewRatePct}
+                      onChange={(e) => setViewRatePct(Number(e.target.value) || 10)}
+                      className="tweak-input"
+                      style={{ width: "80px" }}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="tweak-item">
