@@ -22,6 +22,9 @@ interface VideoData {
 export default function Home() {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
+  // Track which inline players are playing
+  const [playingCard1, setPlayingCard1] = useState(false);
+  const [playingCard2, setPlayingCard2] = useState(false);
 
   // Default values matching user's screenshot
   const defaultVideo: VideoData = {
@@ -100,6 +103,8 @@ export default function Home() {
     }
 
     setLoading(true);
+    setPlayingCard1(false);
+    setPlayingCard2(false);
 
     try {
       const res = await fetch(`/api/youtube?id=${id}`);
@@ -410,16 +415,31 @@ export default function Home() {
 
                 {/* Video Info Section */}
                 <div className="summary-video-info">
-                  <div className="summary-thumb-wrapper">
-                    <img
-                      src={proxiedThumbnail}
-                      alt="thumbnail"
-                      className="summary-thumb"
-                      onError={(e) => {
-                        // Fallback to avoid broken image display
-                        (e.target as HTMLImageElement).src = "/window.svg";
-                      }}
-                    />
+                  <div
+                    className="summary-thumb-wrapper"
+                    style={{ cursor: playingCard1 ? "default" : "pointer" }}
+                    onClick={() => !playingCard1 && setPlayingCard1(true)}
+                  >
+                    {playingCard1 ? (
+                      <iframe
+                        src={`https://www.youtube.com/embed/${video.id}?autoplay=1&rel=0`}
+                        title={video.title}
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="summary-thumb"
+                        style={{ display: "block" }}
+                      />
+                    ) : (
+                      <img
+                        src={proxiedThumbnail}
+                        alt="thumbnail"
+                        className="summary-thumb"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/window.svg";
+                        }}
+                      />
+                    )}
                   </div>
 
                   <div className="summary-video-details">
@@ -503,15 +523,30 @@ export default function Home() {
 
                 {/* Left panel: Simulated YouTube Video Player */}
                 <div style={{ paddingRight: "24px" }}>
-                  <div className="player-simulator" style={{ position: "relative", width: "320px", height: "180px", backgroundColor: "#000", borderRadius: "4px", overflow: "hidden", border: "1px solid #dadce0" }}>
-                    <img
-                      src={proxiedThumbnail}
-                      alt="player preview"
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/retention_video_preview.png";
-                      }}
-                    />
+                  <div
+                    className="player-simulator"
+                    style={{ position: "relative", width: "320px", height: "180px", backgroundColor: "#000", borderRadius: "4px", overflow: "hidden", border: "1px solid #dadce0", cursor: playingCard2 ? "default" : "pointer" }}
+                    onClick={() => !playingCard2 && setPlayingCard2(true)}
+                  >
+                    {playingCard2 ? (
+                      <iframe
+                        src={`https://www.youtube.com/embed/${video.id}?autoplay=1&rel=0`}
+                        title={video.title}
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ display: "block", width: "100%", height: "100%" }}
+                      />
+                    ) : (
+                      <img
+                        src={proxiedThumbnail}
+                        alt="player preview"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/retention_video_preview.png";
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -855,7 +890,11 @@ export default function Home() {
             </div>
           </div>
         </>
-      ) : (
+      ) : null}
+
+
+
+      {!video && (
         <div style={{ maxWidth: "1100px", margin: "40px auto", textAlign: "center", padding: "60px 40px", background: "white", borderRadius: "8px", border: "1px solid var(--google-border-color)", boxShadow: "0 1px 2px 0 rgba(60,64,67,0.3)" }}>
           <p style={{ color: "var(--text-secondary)", fontSize: "16px", marginBottom: "24px" }}>
             Paste a YouTube video link or ID above and click "Load YouTube Video" to generate your campaign dashboard, or click "Load Demo Preset" to test with sample data.
